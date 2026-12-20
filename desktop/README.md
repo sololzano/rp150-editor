@@ -10,6 +10,14 @@ cargo run --manifest-path desktop/Cargo.toml
 
 The build uses Rust and Tauri’s Linux development dependencies, including GTK 3 and WebKitGTK 4.1. The Rust service opens Linux’s ALSA RawMIDI device directly. This build does not require the ALSA development headers, Node, or a frontend dev server.
 
+## Release build
+
+```sh
+desktop/scripts/build-release.sh
+```
+
+The script runs the tests, builds an optimised binary with the interface embedded, and writes `desktop/dist/rp150-editor-<version>-linux-<arch>.tar.gz` with the editor, the probe (as `rp150-probe`), the icon and this README. Add `--install` to also install both binaries to `~/.local/bin` with an app-menu entry, or `--skip-tests` to skip the tests. The target machine needs the WebKitGTK 4.1 and GTK 3 runtime libraries.
+
 ## Working controls
 
 - Search the 50 user presets and 50 factory presets by name or number. Select a slot to load it into the pedal’s edit buffer. Loading another preset asks before discarding live edits.

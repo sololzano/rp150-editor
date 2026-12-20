@@ -7,6 +7,8 @@ default-run = "rp150-editor"
 [features]
 default = ["desktop"]
 desktop = ["dep:tauri"]
+# Production build: serve the embedded interface instead of Tauri's development setup.
+custom-protocol = ["desktop", "tauri/custom-protocol"]
 
 [dependencies]
 libc = "0.2"
@@ -20,3 +22,8 @@ tauri-build = "2"
 name = "rp150-editor"
 path = "src/main.rs"
 required-features = ["desktop"]
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
