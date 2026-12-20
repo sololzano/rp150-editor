@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- RP150 Editor — Copyright (C) 2026 sololzano. SPDX-License-Identifier: GPL-3.0-only -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -17,6 +18,9 @@
     <span class="chip" id="connection" data-status="connecting">Connecting…</span>
     <div class="grow"></div>
     <button class="button ghost" id="read-all" type="button">Read all from pedal</button>
+    <button class="icon-button" id="about" type="button" aria-label="About RP150 Editor" title="About RP150 Editor">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM8 7.5v4M8 4.75v.5"/></svg>
+    </button>
     <button class="icon-button" id="theme" type="button" aria-label="Switch to light theme" title="Switch to light theme">
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path id="theme-icon" d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z"/></svg>
     </button>
@@ -117,6 +121,24 @@
     <div class="grow"></div>
     <span class="footer-help">Space turns the selected block on or off · Ctrl+S stores · Ctrl+B hides presets</span>
   </footer>
+
+  <dialog class="studio-dialog dialog-medium" id="about-dialog" aria-labelledby="about-title">
+    <form method="dialog">
+      <div class="dialog-header"><div><h2 id="about-title">RP150 Editor</h2><p class="subtle">Version <span id="about-version">—</span> · Linux editor for the DigiTech RP150</p></div></div>
+      <div class="dialog-body about">
+        <p>Copyright © 2026 sololzano</p>
+        <p>This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License, version 3, as published by the Free Software Foundation.</p>
+        <p>This program comes with ABSOLUTELY NO WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the license for details: <span class="mono selectable">https://www.gnu.org/licenses/gpl-3.0.html</span></p>
+        <div class="about-credit">
+          <span class="eyebrow">BASED ON GDIGI</span>
+          <p>Effect tables and the DigiTech protocol come from gdigi, Copyright © 2009 Tomasz Moń and the gdigi contributors, licensed under the GNU General Public License, version 3. <span class="mono selectable">https://github.com/desowin/gdigi</span></p>
+          <p class="subtle">Tomasz Moń, Stephen Rigler, Jaco Kroon, Rafael Moreno, Andrew Shadura, Andreas Karajannis, Miklos Aubert, Jonathan A. Tice, John Hammen, Ahmed Toulan, Tim LaBerge and Mauro Carvalho Chehab.</p>
+        </div>
+        <p class="subtle">Built with Tauri. DigiTech and RP150 are trademarks of their respective owner; this project is not affiliated with DigiTech. Full notices are in NOTICE.md.</p>
+      </div>
+      <div class="dialog-footer"><span></span><button class="button primary" value="close" autofocus>Close</button></div>
+    </form>
+  </dialog>
 
   <dialog class="studio-dialog dialog-small" id="confirm-dialog" aria-labelledby="confirm-title">
     <form method="dialog">

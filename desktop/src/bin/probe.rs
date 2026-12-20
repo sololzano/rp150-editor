@@ -1,3 +1,6 @@
+// RP150 Editor — Copyright (C) 2026 sololzano
+// SPDX-License-Identifier: GPL-3.0-only
+
 use rp150_editor::Pedal;
 use std::io;
 use std::time::{Duration, Instant};

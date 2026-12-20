@@ -1,3 +1,6 @@
+// RP150 Editor — Copyright (C) 2026 sololzano
+// SPDX-License-Identifier: GPL-3.0-only
+
 use rp150_editor::{catalog, Bank, Pedal, Preset, Slot};
 use serde::Serialize;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, SyncSender};
@@ -433,6 +436,11 @@ async fn refresh(worker: State<'_, DeviceWorker>) -> Result<Snapshot, String> {
 }
 
 #[tauri::command]
+fn app_version() -> &'static str {
+    env!("CARGO_PKG_VERSION")
+}
+
+#[tauri::command]
 fn finish_close(window: tauri::WebviewWindow) -> ActionResult {
     window.destroy().map_err(|error| error.to_string())
 }
@@ -457,6 +465,7 @@ fn main() {
             inspect_close,
             save_preset,
             refresh,
+            app_version,
             finish_close
         ])
         .build(tauri::generate_context!())

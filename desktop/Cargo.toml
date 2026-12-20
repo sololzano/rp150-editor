@@ -2,6 +2,9 @@
 name = "rp150-editor"
 version = "0.1.0"
 edition = "2021"
+description = "Linux desktop editor for the DigiTech RP150"
+authors = ["sololzano"]
+license = "GPL-3.0-only"
 default-run = "rp150-editor"
 
 [features]

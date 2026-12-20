@@ -1,3 +1,6 @@
+// RP150 Editor — Copyright (C) 2026 sololzano
+// SPDX-License-Identifier: GPL-3.0-only
+
 // Runs before first paint so the saved theme and sidebar layout never flash.
 (() => {
   const root = document.documentElement;

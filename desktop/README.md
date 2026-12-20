@@ -16,7 +16,7 @@ The build uses Rust and Tauri’s Linux development dependencies, including GTK 
 desktop/scripts/build-release.sh
 ```
 
-The script runs the tests, builds an optimised binary with the interface embedded, and writes `desktop/dist/rp150-editor-<version>-linux-<arch>.tar.gz` with the editor, the probe (as `rp150-probe`), the icon and this README. Add `--install` to also install both binaries to `~/.local/bin` with an app-menu entry, or `--skip-tests` to skip the tests. The target machine needs the WebKitGTK 4.1 and GTK 3 runtime libraries.
+The script runs the tests, builds an optimised binary with the interface embedded, and writes `desktop/dist/rp150-editor-<version>-linux-<arch>.tar.gz` with the editor, the probe (as `rp150-probe`), the icon, this README, `LICENSE` and `NOTICE.md`, plus `rp150-editor-<version>-source.tar.gz` made from the committed source, which GPLv3 requires you to offer with the binaries if you share them. Add `--install` to also install both binaries to `~/.local/bin` with an app-menu entry and the license files under `~/.local/share/doc/rp150-editor`, or `--skip-tests` to skip the tests. The target machine needs the WebKitGTK 4.1 and GTK 3 runtime libraries.
 
 ## Working controls
 
@@ -29,6 +29,7 @@ The script runs the tests, builds an optimised binary with the interface embedde
 - Read all from pedal re-reads both banks and the current preset.
 - Closing with unsaved changes lets you save to a user slot, close without saving, or cancel. Closing without saving leaves the live edits in the pedal’s temporary edit buffer.
 - Switch between the design’s dark and light themes.
+- The ⓘ button shows the version, copyright, license and gdigi credits.
 
 Drums, tuner, preset backup and changing the expression pedal assignment are later work, so the design’s drum and tuner bar and the Back up presets button are not shown.
 
@@ -41,7 +42,7 @@ cd desktop
 python3 tools/gen-effects.py ../gdigi
 ```
 
-The generator needs gcc, pkg-config and the GLib, GTK 3 and libxml2 headers that gdigi builds against. gdigi is GPLv3, and the generated tables carry its RP150 parameter IDs, ranges and labels. Review the distribution obligations before shipping a build.
+The generator needs gcc, pkg-config and the GLib, GTK 3 and libxml2 headers that gdigi builds against. The generated tables carry gdigi's RP150 parameter IDs, ranges and labels.
 
 ## Verification
 
@@ -51,3 +52,9 @@ cargo run --manifest-path desktop/Cargo.toml --no-default-features --bin probe
 ```
 
 The probe identifies the RP150 and reads both banks and the active preset. Add `--names` to list the preset names, `--params` to list the active preset’s raw parameters, or `--watch` for a 20-second notification check while using the footswitches. Close the desktop editor before running the probe. The probe and editor share the same Rust protocol implementation.
+
+## License
+
+Copyright (C) 2026 sololzano. This program is free software, licensed under the GNU General Public License, version 3 only (`GPL-3.0-only`); see [`LICENSE`](../LICENSE). It comes with no warranty.
+
+It is based on [gdigi](https://github.com/desowin/gdigi), Copyright (C) 2009 Tomasz Moń and the gdigi contributors, also licensed under GPLv3. [`NOTICE.md`](../NOTICE.md) lists what was taken from gdigi, its contributors, and third-party notices.

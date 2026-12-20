@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# RP150 Editor — Copyright (C) 2026 sololzano
+# SPDX-License-Identifier: GPL-3.0-only
+#
 # Builds a release of the RP150 Editor into desktop/dist.
 #
 #   scripts/build-release.sh            test, build and package
@@ -44,7 +47,17 @@ install -m 755 target/release/rp150-editor "$stage/rp150-editor"
 install -m 755 target/release/probe "$stage/rp150-probe"
 install -m 644 icons/icon.png "$stage/rp150-editor.png"
 install -m 644 README.md "$stage/README.md"
+install -m 644 ../LICENSE "$stage/LICENSE"
+install -m 644 ../NOTICE.md "$stage/NOTICE.md"
 tar -C "$dist" -czf "$dist/$name.tar.gz" "$name"
+
+# GPLv3 section 6: whoever receives the binaries must be able to get the matching source.
+source_name="rp150-editor-${version}-source"
+rm -f "$dist/$source_name.tar.gz"
+git -C "$desktop/.." archive --format=tar.gz --prefix="$source_name/" -o "$dist/$source_name.tar.gz" HEAD
+if [ -n "$(git -C "$desktop/.." status --porcelain)" ]; then
+  echo "warning: uncommitted changes are in the binaries but not in $source_name.tar.gz; commit and rebuild before sharing" >&2
+fi
 
 if $install; then
   bin_dir="${XDG_BIN_HOME:-$HOME/.local/bin}"
@@ -53,6 +66,8 @@ if $install; then
   install -Dm 755 "$stage/rp150-editor" "$bin_dir/rp150-editor"
   install -Dm 755 "$stage/rp150-probe" "$bin_dir/rp150-probe"
   install -Dm 644 "$stage/rp150-editor.png" "$data_dir/icons/hicolor/128x128/apps/rp150-editor.png"
+  install -Dm 644 "$stage/LICENSE" "$data_dir/doc/rp150-editor/LICENSE"
+  install -Dm 644 "$stage/NOTICE.md" "$data_dir/doc/rp150-editor/NOTICE.md"
   install -Dm 644 /dev/stdin "$data_dir/applications/rp150-editor.desktop" <<EOF
 [Desktop Entry]
 Type=Application
@@ -69,5 +84,6 @@ fi
 echo
 echo "Binary:  $stage/rp150-editor"
 echo "Archive: $dist/$name.tar.gz"
+echo "Source:  $dist/$source_name.tar.gz"
 $install && echo "Installed: launch “RP150 Editor” from the app menu or run rp150-editor"
 exit 0

@@ -1,3 +1,7 @@
+// RP150 Editor — Copyright (C) 2026 sololzano
+// The DigiTech protocol handling follows gdigi, Copyright (C) 2009 Tomasz Moń and the gdigi contributors.
+// SPDX-License-Identifier: GPL-3.0-only
+
 pub mod catalog;
 
 use serde::Serialize;

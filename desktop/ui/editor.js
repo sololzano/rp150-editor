@@ -1,3 +1,7 @@
+// RP150 Editor — Copyright (C) 2026 sololzano
+// Value display rules follow gdigi's gui.c, Copyright (C) 2009 Tomasz Moń and the gdigi contributors.
+// SPDX-License-Identifier: GPL-3.0-only
+
 import { blocks, levels } from "./rp150-effects.js";
 
 const groups = [
@@ -1082,6 +1086,10 @@ byId("store-new").addEventListener("click", () => openStore({
   focusName: true,
 }));
 byId("read-all").addEventListener("click", () => run("refresh"));
+byId("about").addEventListener("click", async () => {
+  byId("about-dialog").showModal();
+  if (desktop) byId("about-version").textContent = await desktop.invoke("app_version").catch(() => "—");
+});
 
 document.addEventListener("keydown", (event) => {
   if (document.querySelector("dialog[open]")) return;

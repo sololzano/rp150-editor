@@ -1,4 +1,11 @@
-/* Prints gdigi's RP150 effect tables as JSON. Built and run by gen-effects.py. */
+/*
+ * RP150 Editor — Copyright (C) 2026 sololzano
+ * SPDX-License-Identifier: GPL-3.0-only
+ *
+ * Prints gdigi's RP150 effect tables as JSON. Built and run by gen-effects.py.
+ * Compiles against gdigi's effects.c, Copyright (C) 2009 Tomasz Moń and the gdigi contributors,
+ * licensed under the GNU General Public License, version 3.
+ */
 #include "effects.c"
 #include <stdio.h>
 static void str(const char *s){ if(!s){printf("null");return;} putchar('"'); for(;*s;s++){ if(*s=='"'||*s=='\\') putchar('\\'); putchar(*s);} putchar('"'); }

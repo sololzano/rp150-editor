@@ -1,3 +1,6 @@
+/* RP150 Editor — Copyright (C) 2026 sololzano
+   SPDX-License-Identifier: GPL-3.0-only */
+
 /* Tokens from the RP150 Editor design (CHLVision desktop design system). */
 :root, [data-theme="dark"] {
   --crust: #232634; --mantle: #292c3c; --base: #303446;
@@ -299,6 +302,10 @@ body[data-resizing="true"] { cursor: col-resize; user-select: none; }
 .dialog-header .subtle { margin-top: 3px; font-size: 13px; color: var(--sub0); }
 .dialog-body { display: flex; flex-direction: column; gap: var(--sp-5); padding: 0 22px 22px; }
 .dialog-footer { padding: 14px 22px; border-top: 1px solid var(--s0); display: flex; justify-content: space-between; gap: 8px; }
+
+.about p { font-size: 12.5px; }
+.about-credit { display: flex; flex-direction: column; gap: var(--sp-3); padding-top: var(--sp-5); border-top: 1px solid var(--s0); }
+.selectable { user-select: text; overflow-wrap: anywhere; }
 
 /* Narrow windows */
 @container (max-width: 960px) {
