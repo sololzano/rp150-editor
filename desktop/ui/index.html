@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RP150 Editor</title>
+  <link rel="stylesheet" href="editor.css">
+  <script src="theme.js"></script>
+  <script type="module" src="editor.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <button class="icon-button" id="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Hide presets" title="Hide presets (Ctrl+B)">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h12M1 7h12M1 11h12"/></svg>
+    </button>
+    <span class="brand">RP150 EDITOR</span>
+    <span class="chip" id="connection" data-status="connecting">Connecting…</span>
+    <div class="grow"></div>
+    <button class="button ghost" id="read-all" type="button">Read all from pedal</button>
+    <button class="icon-button" id="theme" type="button" aria-label="Switch to light theme" title="Switch to light theme">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path id="theme-icon" d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z"/></svg>
+    </button>
+  </header>
+
+  <main id="workspace">
+    <aside class="sidebar" id="sidebar" aria-label="Preset library">
+      <div class="sidebar-content">
+        <div class="sidebar-head">
+          <div class="sidebar-title">
+            <span class="eyebrow">PRESETS</span>
+            <div class="sidebar-actions">
+              <button class="icon-button" id="store-new" type="button" aria-label="Store current sound as a user preset…" title="Store current sound as a user preset…">+</button>
+              <button class="icon-button" id="sidebar-collapse" type="button" aria-label="Hide presets" title="Hide presets (Ctrl+B)">
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5v11M10 4.5 6.5 8l3.5 3.5"/></svg>
+              </button>
+            </div>
+          </div>
+          <label class="field">
+            <span class="caption">Find a preset</span>
+            <input class="search" type="search" id="search" placeholder="Name or number" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+        <nav class="preset-list" id="preset-list" aria-label="Presets"></nav>
+      </div>
+      <button class="sidebar-rail" id="sidebar-rail" type="button" aria-label="Show presets" title="Show presets (Ctrl+B)">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 2.5v11M6 4.5 9.5 8 6 11.5"/></svg>
+        <span class="rail-number mono" id="rail-number"></span>
+        <span class="rail-label">PRESETS</span>
+      </button>
+    </aside>
+    <div class="resize-handle" id="sidebar-resize" role="separator" tabindex="0" aria-orientation="vertical"
+      aria-controls="sidebar" aria-label="Resize presets" title="Drag to resize · double-click to reset"></div>
+
+    <section class="editor" aria-label="Preset editor">
+      <div class="editor-head">
+        <span class="preset-number mono" id="preset-number">—</span>
+        <div class="preset-title">
+          <div class="title-row">
+            <h1 id="preset-name">Connecting to RP150…</h1>
+            <span class="chip chip-teal" id="bank-chip" hidden></span>
+            <span class="chip chip-peach" id="modified" hidden>Unsaved changes</span>
+          </div>
+          <span class="subtle" id="preset-meta">Click a block to edit it, use its switch to turn it on or off.</span>
+        </div>
+        <div class="head-actions">
+          <button class="button ghost" id="revert" type="button">Revert</button>
+          <button class="button" id="rename" type="button">Rename…</button>
+          <button class="button primary" id="store" type="button">Store</button>
+        </div>
+      </div>
+
+      <div class="chain-section">
+        <div class="section-heading">
+          <span class="eyebrow">SIGNAL CHAIN</span>
+          <span class="caption">Guitar in → stereo out · fixed order</span>
+        </div>
+        <div class="chain" id="chain">
+          <div class="chain-line" aria-hidden="true"></div>
+          <div class="chain-node" aria-hidden="true">IN</div>
+          <div class="chain-groups" id="chain-groups"></div>
+          <div class="chain-node" aria-hidden="true">OUT</div>
+        </div>
+      </div>
+
+      <div class="detail-area">
+        <div class="detail">
+          <div class="detail-head">
+            <div class="detail-title">
+              <span class="eyebrow" id="effect-title">AMP</span>
+              <h2 id="model-name">—</h2>
+            </div>
+            <label class="model-field"><span class="subtle">Model</span><select class="select" id="model-select"></select></label>
+            <span class="chip" id="effect-state">—</span>
+          </div>
+          <div class="knobs" id="parameters"></div>
+          <span class="caption" id="knob-hint">Drag a dial or use ↑ ↓ · Shift for steps of 10 · Changes play live on the pedal</span>
+          <div class="help" id="help-section">
+            <span class="eyebrow">WHAT THESE DO</span>
+            <div class="help-grid" id="help"></div>
+          </div>
+        </div>
+        <div class="preset-side">
+          <span class="eyebrow">PRESET</span>
+          <div class="levels" id="levels"></div>
+          <div class="side-divider"></div>
+          <span class="eyebrow">EXPRESSION PEDAL</span>
+          <div class="side-row"><span class="subtle">Controls</span><span id="exp-target">—</span></div>
+          <div class="side-row"><span class="subtle">Heel → toe</span><span class="mono" id="exp-range">—</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer" data-status="connecting">
+    <span class="dot"></span>
+    <span id="status-detail" role="status">Looking for the RP150…</span>
+    <div class="grow"></div>
+    <span class="footer-help">Space turns the selected block on or off · Ctrl+S stores · Ctrl+B hides presets</span>
+  </footer>
+
+  <dialog class="studio-dialog dialog-small" id="confirm-dialog" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <div class="dialog-header"><div><h2 id="confirm-title"></h2><p class="subtle" id="confirm-text"></p></div></div>
+      <div class="dialog-footer">
+        <span></span>
+        <div class="row"><button class="button" value="cancel" autofocus>Cancel</button><button class="button primary" value="confirm" id="confirm-ok"></button></div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="studio-dialog dialog-medium" id="store-dialog" aria-labelledby="store-title">
+    <form method="dialog" id="store-form">
+      <div class="dialog-header"><div><h2 id="store-title">Store preset</h2><p class="subtle" id="store-text"></p></div></div>
+      <div class="dialog-body">
+        <label class="field"><span>Name</span><input class="input mono" id="store-name" maxlength="8" required autocomplete="off" spellcheck="false"></label>
+        <label class="field"><span>User slot</span><select class="select" id="store-slot" required></select></label>
+        <p class="subtle" id="store-note"></p>
+        <p class="error-text" id="store-error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-footer">
+        <span></span>
+        <div class="row"><button class="button" type="button" id="store-cancel">Cancel</button><button class="button primary" type="submit" id="store-submit">Store</button></div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="studio-dialog dialog-medium" id="close-dialog" aria-labelledby="close-title">
+    <form method="dialog">
+      <div class="dialog-header"><div><h2 id="close-title">Save changes before closing?</h2><p class="subtle" id="close-description"></p></div></div>
+      <div class="dialog-body">
+        <label class="field"><span>Save to user preset</span><select class="select" id="save-slot" aria-describedby="save-target-note"></select></label>
+        <p class="subtle" id="save-target-note"></p>
+        <p class="error-text" id="close-error" role="alert" hidden></p>
+      </div>
+      <div class="dialog-footer">
+        <button class="button" type="button" id="cancel-close" autofocus>Cancel</button>
+        <div class="row">
+          <button class="button danger-outline" type="button" id="close-without-saving">Close without saving</button>
+          <button class="button primary" id="save-and-close" type="submit">Save and close</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

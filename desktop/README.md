@@ -1,0 +1,45 @@
+# RP150 Editor for Linux
+
+A Tauri 2 desktop editor that follows the supplied RP150 Editor design. Connect and power on the RP150, then close gdigi or any other editor using its MIDI port.
+
+From the project root:
+
+```sh
+cargo run --manifest-path desktop/Cargo.toml
+```
+
+The build uses Rust and Tauri’s Linux development dependencies, including GTK 3 and WebKitGTK 4.1. The Rust service opens Linux’s ALSA RawMIDI device directly. This build does not require the ALSA development headers, Node, or a frontend dev server.
+
+## Working controls
+
+- Search the 50 user presets and 50 factory presets by name or number. Select a slot to load it into the pedal’s edit buffer. Loading another preset asks before discarding live edits.
+- The preset list is resizable: drag its edge, or focus the edge and use the arrow keys. Double-click the edge to reset its width. Drag it far left, use the panel’s collapse button, the header menu button or Ctrl+B to collapse it to a rail. The width and collapsed state are remembered.
+- The signal chain shows all eleven RP150 blocks with their current models. Click a block to edit it and use its switch, or Space, to turn it on or off.
+- Change the model of any block and adjust every setting gdigi knows for the RP150. Drag a dial, scroll it, or use the arrow keys (Shift for steps of 10). Settings with named values use a list. The preset column adjusts preset level and the volumes before and after the effects, and shows the expression pedal assignment.
+- Edits go to the pedal’s edit buffer and are read back. A footswitch change during an edit cancels that edit rather than applying it to the new preset.
+- Revert reloads the stored preset. Store (Ctrl+S) saves a user preset in place; a factory preset asks for a user slot. Rename… and the + button store under a new name of up to 8 characters.
+- Read all from pedal re-reads both banks and the current preset.
+- Closing with unsaved changes lets you save to a user slot, close without saving, or cancel. Closing without saving leaves the live edits in the pedal’s temporary edit buffer.
+- Switch between the design’s dark and light themes.
+
+Drums, tuner, preset backup and changing the expression pedal assignment are later work, so the design’s drum and tuner bar and the Back up presets button are not shown.
+
+## Effect catalog
+
+`ui/rp150-effects.js` (models, settings, ranges and display formats) and `src/catalog.rs` (the ranges the device worker enforces on every write) are generated from gdigi’s RP150 tables:
+
+```sh
+cd desktop
+python3 tools/gen-effects.py ../gdigi
+```
+
+The generator needs gcc, pkg-config and the GLib, GTK 3 and libxml2 headers that gdigi builds against. gdigi is GPLv3, and the generated tables carry its RP150 parameter IDs, ranges and labels. Review the distribution obligations before shipping a build.
+
+## Verification
+
+```sh
+cargo test --manifest-path desktop/Cargo.toml
+cargo run --manifest-path desktop/Cargo.toml --no-default-features --bin probe
+```
+
+The probe identifies the RP150 and reads both banks and the active preset. Add `--names` to list the preset names, `--params` to list the active preset’s raw parameters, or `--watch` for a 20-second notification check while using the footswitches. Close the desktop editor before running the probe. The probe and editor share the same Rust protocol implementation.
