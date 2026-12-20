@@ -33,7 +33,7 @@
   --focus-ring: var(--teal); --success: var(--green); --warning: var(--peach);
   --caution: var(--yellow); --danger: var(--red);
   --sp-1: 4px; --sp-2: 6px; --sp-3: 8px; --sp-4: 10px; --sp-5: 12px; --sp-6: 14px;
-  --sp-7: 16px; --sp-8: 18px; --sp-9: 22px; --gutter: 6px; --panel-gap: 8px;
+  --sp-7: 16px; --sp-8: 18px; --sp-9: 22px; --sp-10: 28px; --gutter: 6px; --panel-gap: 8px;
   --r-xs: 3px; --r-sm: 5px; --r-md: 6px; --r-lg: 8px; --r-xl: 10px; --r-2xl: 12px;
   --font-sans: Ubuntu, system-ui, sans-serif;
   --font-mono: "Ubuntu Mono", ui-monospace, monospace;
@@ -74,6 +74,8 @@ svg path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: 
   justify-content: center; gap: 7px; white-space: nowrap; flex: none;
 }
 .button:hover:not(:disabled) { background: var(--s1); }
+.button.small { height: 26px; padding: 0 12px; }
+.button.small.primary { padding: 0 12px; }
 .button.primary { border: 0; background: var(--accent); color: var(--accent-fg); font-weight: 700; padding: 0 16px; }
 .button.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
 .button.ghost { background: transparent; border-color: transparent; color: var(--sub1); }
@@ -116,6 +118,7 @@ svg path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: 
 #connection[data-status="connected"] { --c: var(--green); }
 #connection[data-status="connecting"] { --c: var(--yellow); }
 #connection[data-status="disconnected"] { --c: var(--red); }
+#connection[data-status="paused"] { --c: var(--yellow); }
 .app-footer {
   height: 24px; flex: none; display: flex; align-items: center; gap: var(--sp-5); padding: 0 var(--sp-6);
   font-size: 11.5px; color: var(--fg-3); background: var(--bg-canvas); border-top: 1px solid var(--border);
@@ -124,10 +127,25 @@ svg path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: 
 .app-footer #status-detail { overflow: hidden; text-overflow: ellipsis; }
 .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--o0); }
 .app-footer[data-status="connected"] .dot { background: var(--success); }
-.app-footer[data-status="connecting"] .dot { background: var(--caution); }
+.app-footer[data-status="connecting"] .dot, .app-footer[data-status="paused"] .dot { background: var(--caution); }
 .app-footer[data-status="disconnected"] .dot, .app-footer[data-error="true"] .dot { background: var(--danger); }
 .app-footer[data-error="true"] #status-detail { color: var(--danger); }
 .footer-help { flex: none; }
+
+/* Drums and tuner bar */
+.transport-wrap { flex: none; padding: 0 var(--gutter) var(--gutter); }
+.transport {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-5) var(--sp-10); min-height: 52px;
+  box-sizing: border-box; padding: var(--sp-3) var(--sp-8);
+  background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--r-xl);
+}
+.transport-part { display: flex; align-items: center; gap: var(--sp-7); min-width: 0; }
+#tuner { flex: 1 1 auto; }
+#pause { flex: none; }
+.transport[data-paused="true"] { border-color: var(--caution); }
+.tuner-reference { display: flex; align-items: center; gap: var(--sp-4); margin-left: auto; white-space: nowrap; }
+.tuner-reference .select { width: auto; min-width: 128px; }
+#tuner-hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 
 /* Workspace and sidebar */
 main {

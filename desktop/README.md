@@ -31,7 +31,13 @@ The script runs the tests, builds an optimised binary with the interface embedde
 - Switch between the design’s dark and light themes.
 - The ⓘ button shows the version, copyright, license and gdigi credits.
 
-Drums, tuner, preset backup and changing the expression pedal assignment are later work, so the design’s drum and tuner bar and the Back up presets button are not shown.
+- The tuner bar sets the pedal’s tuning reference (A = 427 to 453 Hz, or the A♭, G and G♭ dropped tunings). **Tune on pedal** (Ctrl+T) pauses the editor so the pedal’s own tuner and bypass work, and **Resume editing** reconnects and re-reads everything.
+
+The RP150 does not let a computer see or control its drum machine: drum changes send nothing over USB, and no drum parameter answers a read. So the design’s drum controls are not shown. The pedal also has no tuner readout for the computer, so the design’s note and cents needle are not shown either.
+
+While the editor is connected, the pedal is in editor mode, which reports knob and preset changes instantly but disables the pedal’s bypass and tuner. Any request from the computer also ends them, which is why tuning needs the pause.
+
+Preset backup and changing the expression pedal assignment are later work, so the design’s Back up presets button is not shown.
 
 ## Effect catalog
 
@@ -51,7 +57,7 @@ cargo test --manifest-path desktop/Cargo.toml
 cargo run --manifest-path desktop/Cargo.toml --no-default-features --bin probe
 ```
 
-The probe identifies the RP150 and reads both banks and the active preset. Add `--names` to list the preset names, `--params` to list the active preset’s raw parameters, or `--watch` for a 20-second notification check while using the footswitches. Close the desktop editor before running the probe. The probe and editor share the same Rust protocol implementation.
+The probe identifies the RP150 and reads both banks and the active preset. Add `--names` to list the preset names, `--params` to list the active preset’s raw parameters, `--globals` for the pedal-wide settings, or `--watch` for a 20-second notification check while using the footswitches. For protocol exploration, `--sniff [seconds]` logs everything the pedal sends and `--scan <position> <first id> <last id>` asks for each parameter in a range; both only read. Close the desktop editor before running the probe. The probe and editor share the same Rust protocol implementation.
 
 ## License
 

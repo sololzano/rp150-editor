@@ -115,11 +115,25 @@
     </section>
   </main>
 
+  <div class="transport-wrap">
+    <section class="transport" aria-labelledby="tuner-title">
+      <div class="transport-part" id="tuner">
+        <span class="eyebrow" id="tuner-title">TUNER</span>
+        <button class="button small" id="pause" type="button" aria-keyshortcuts="Control+T">Tune on pedal</button>
+        <span class="caption" id="tuner-hint">Pauses the editor so the pedal’s tuner and bypass work</span>
+        <label class="tuner-reference">
+          <span class="caption">Reference</span>
+          <select class="select mono" id="tuning-reference" aria-label="Tuning reference"></select>
+        </label>
+      </div>
+    </section>
+  </div>
+
   <footer class="app-footer" data-status="connecting">
     <span class="dot"></span>
     <span id="status-detail" role="status">Looking for the RP150…</span>
     <div class="grow"></div>
-    <span class="footer-help">Space turns the selected block on or off · Ctrl+S stores · Ctrl+B hides presets</span>
+    <span class="footer-help">Space turns the selected block on or off · Ctrl+S stores · Ctrl+T tunes on the pedal · Ctrl+B hides presets</span>
   </footer>
 
   <dialog class="studio-dialog dialog-medium" id="about-dialog" aria-labelledby="about-title">

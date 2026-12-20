@@ -417,6 +417,67 @@ impl Pedal {
         })
     }
 
+    /// Reads the pedal's global (not per-preset) parameters.
+    pub fn globals(&mut self) -> io::Result<Vec<Parameter>> {
+        let reply = self.query(0x10, 0x11, &[0, 1])?;
+        parameter_list(&reply.payload)
+    }
+
+    /// Asks the pedal for one parameter's value. Returns `None` when the pedal
+    /// rejects the request or does not answer within `timeout`.
+    pub fn parameter(&mut self, id: u16, position: u8, timeout: Duration) -> io::Result<Option<u32>> {
+        let [hi, lo] = id.to_be_bytes();
+        self.send(0x40, &[hi, lo, position])?;
+        let matches = |message: &Message| {
+            message.address == RP150
+                && message.command == 0x41
+                && message.payload.starts_with(&[hi, lo, position])
+        };
+        match self.wait_until(Instant::now() + timeout, matches) {
+            Ok(reply) => {
+                let mut list = vec![0, 1];
+                list.extend_from_slice(&reply.payload);
+                Ok(parameter_list(&list)?.first().map(|param| param.value))
+            }
+            Err(error) if matches!(error.kind(), io::ErrorKind::TimedOut | io::ErrorKind::InvalidData) => Ok(None),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Sets a global (position 0) parameter and returns the value the pedal
+    /// reports afterwards.
+    pub fn set_global(&mut self, id: u16, value: u32) -> io::Result<u32> {
+        let [hi, lo] = id.to_be_bytes();
+        let mut data = vec![hi, lo, 0];
+        data.extend(encode_value(value));
+        self.query(0x41, ACK, &data)?;
+        match self.parameter(id, 0, TIMEOUT)? {
+            Some(reported) if reported == value => Ok(reported),
+            _ => Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "The pedal did not report the requested value",
+            )),
+        }
+    }
+
+    /// Sends a request and returns the decoded payload of the expected reply,
+    /// for protocol exploration. Only use with commands that read.
+    pub fn request(&mut self, command: u8, reply: u8, data: &[u8]) -> io::Result<Vec<u8>> {
+        self.query(command, reply, data).map(|message| message.payload)
+    }
+
+    /// Returns every message the pedal sends within `timeout`, as
+    /// (command, decoded payload), for protocol exploration.
+    pub fn sniff(&mut self, timeout: Duration) -> io::Result<Vec<(u8, Vec<u8>)>> {
+        self.receive(timeout)?;
+        Ok(self
+            .receiver
+            .messages
+            .drain(..)
+            .map(|message| (message.command, message.payload))
+            .collect())
+    }
+
     pub fn update_pending(&mut self, timeout: Duration) -> io::Result<bool> {
         self.receive(timeout)?;
         while let Some(message) = self.receiver.messages.pop_front() {

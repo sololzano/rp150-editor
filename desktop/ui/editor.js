@@ -66,7 +66,7 @@ const byId = (id) => document.getElementById(id);
 const desktop = window.__TAURI__?.core;
 const root = document.documentElement;
 
-let state = { revision: -1, status: "connecting", detail: "Looking for the RP150…", banks: [], preset: null };
+let state = { revision: -1, status: "connecting", detail: "Looking for the RP150…", banks: [], preset: null, globals: [] };
 let values = new Map();
 let selected = "amp";
 let actionError = "";
@@ -243,7 +243,7 @@ function toggleBlock(block) {
 function showStatus() {
   const chip = byId("connection");
   chip.dataset.status = state.status;
-  chip.textContent = { connecting: "Connecting…", connected: "Pedal connected · USB", disconnected: "Disconnected" }[state.status];
+  chip.textContent = { connecting: "Connecting…", connected: "Pedal connected · USB", disconnected: "Disconnected", paused: "Paused" }[state.status];
   const footer = document.querySelector(".app-footer");
   footer.dataset.status = state.status;
   footer.dataset.error = String(Boolean(actionError));
@@ -660,6 +660,43 @@ function drawSide() {
   byId("exp-range").textContent = heel === undefined || toe === undefined ? "—" : `${heel} → ${toe}`;
 }
 
+/* Drums and tuner bar */
+const TUNING_REFERENCE = 12288;
+// The pedal stores the three dropped tunings below A = 427 Hz.
+const TUNINGS = ["A = G♭ (drop 3)", "A = G (drop 2)", "A = A♭ (drop 1)",
+  ...Array.from({ length: 27 }, (_, index) => `A = ${427 + index} Hz`)];
+const globalValue = (id) => state.globals?.find((param) => param.id === id && param.position === 0)?.value;
+
+const tuningSelect = byId("tuning-reference");
+tuningSelect.replaceChildren(...TUNINGS.map((label, index) => new Option(label, String(index))));
+tuningSelect.addEventListener("change", () => {
+  const value = Number(tuningSelect.value);
+  task(() => call("set_global", { id: TUNING_REFERENCE, value })).catch(() => {});
+});
+
+// Any request ends the pedal's tuner and bypass, so the editor steps aside while tuning.
+const pauseButton = byId("pause");
+function togglePause() {
+  const paused = state.status === "paused";
+  if (!paused && !connected()) return;
+  run(paused ? "resume" : "pause");
+}
+pauseButton.addEventListener("click", togglePause);
+
+function drawTransport() {
+  const paused = state.status === "paused";
+  document.querySelector(".transport").dataset.paused = String(paused);
+  pauseButton.textContent = paused ? "Resume editing" : "Tune on pedal";
+  pauseButton.classList.toggle("primary", paused);
+  pauseButton.disabled = closing || (!paused && !connected());
+  byId("tuner-hint").textContent = paused
+    ? "Hold both footswitches on the pedal to tune · Resume when you’re done"
+    : "Pauses the editor so the pedal’s tuner and bypass work";
+  const reference = globalValue(TUNING_REFERENCE);
+  tuningSelect.disabled = !connected() || reference === undefined;
+  tuningSelect.value = reference === undefined ? "" : String(reference);
+}
+
 /* Header */
 function drawHeader() {
   const preset = state.preset;
@@ -691,6 +728,7 @@ function render() {
   drawChain();
   drawDetails();
   drawSide();
+  drawTransport();
 }
 
 function acceptSnapshot(snapshot) {
@@ -1099,6 +1137,9 @@ document.addEventListener("keydown", (event) => {
   if (mod && event.key.toLowerCase() === "s") {
     event.preventDefault();
     storeCurrent();
+  } else if (mod && event.key.toLowerCase() === "t") {
+    event.preventDefault();
+    togglePause();
   } else if (mod && event.key.toLowerCase() === "b") {
     event.preventDefault();
     setCollapsed(!isCollapsed());

@@ -1,7 +1,7 @@
 // RP150 Editor — Copyright (C) 2026 sololzano
 // SPDX-License-Identifier: GPL-3.0-only
 
-use rp150_editor::{catalog, Bank, Pedal, Preset, Slot};
+use rp150_editor::{catalog, Bank, Parameter, Pedal, Preset, Slot};
 use serde::Serialize;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, SyncSender};
 use std::sync::{
@@ -19,7 +19,15 @@ struct Snapshot {
     detail: String,
     banks: Vec<Bank>,
     preset: Option<Preset>,
+    /// Pedal-wide settings (position 0), such as the tuning reference.
+    globals: Vec<Parameter>,
 }
+
+/// Global parameters the editor may change, with their inclusive ranges.
+const GLOBAL_LIMITS: &[(u16, u32, u32)] = &[
+    // Tuning reference: three dropped tunings, then A = 427 to 453 Hz.
+    (12288, 0, 29),
+];
 
 impl Snapshot {
     fn publish(&mut self, subscriber: &Option<Channel<EditorUpdate>>) {
@@ -41,6 +49,7 @@ enum Action {
     Load { slot: Slot, discard: bool },
     Edit { id: u16, position: u8, value: u32 },
     Store { index: u8, name: Option<String> },
+    SetGlobal { id: u16, value: u32 },
     Refresh,
 }
 
@@ -50,6 +59,8 @@ enum Request {
     Subscribe(Channel<EditorUpdate>),
     CloseRequested,
     Inspect(SyncSender<Result<Snapshot, String>>),
+    Pause(SyncSender<Result<Snapshot, String>>),
+    Resume(SyncSender<Result<Snapshot, String>>),
     Act {
         revision: u64,
         action: Action,
@@ -96,8 +107,24 @@ fn apply_action(
         ];
         snapshot.banks = banks;
         snapshot.preset = Some(pedal.preset().map_err(|error| error.to_string())?);
+        snapshot.globals = pedal.globals().map_err(|error| error.to_string())?;
         snapshot.publish(subscriber);
         return Ok(());
+    }
+    if let Action::SetGlobal { id, value } = action {
+        if !GLOBAL_LIMITS
+            .iter()
+            .any(|&(known, min, max)| known == id && (min..=max).contains(&value))
+        {
+            return Err("The RP150 does not accept that value for this setting.".into());
+        }
+        let result = pedal.set_global(id, value);
+        // Show what the pedal holds now, whether or not the change took.
+        if let Ok(globals) = pedal.globals() {
+            snapshot.globals = globals;
+        }
+        snapshot.publish(subscriber);
+        return result.map(|_| ()).map_err(|error| error.to_string());
     }
     if revision != snapshot.revision {
         return Err("The pedal changed. Review the current preset and try again.".into());
@@ -109,7 +136,7 @@ fn apply_action(
         return Err("The pedal changed. Review the current preset and try again.".into());
     }
     let result = match action {
-        Action::Refresh => unreachable!("handled above"),
+        Action::Refresh | Action::SetGlobal { .. } => unreachable!("handled above"),
         // Loading the current slot again reverts live edits, so only do it when asked.
         Action::Load { slot, discard } if before.slot == Some(slot) && !(discard && before.modified) => {
             return Ok(())
@@ -198,6 +225,43 @@ fn apply_action(
     Ok(())
 }
 
+/// Opens the pedal in editor mode and reads everything the editor shows.
+/// Publishes the result either way.
+fn connect(snapshot: &mut Snapshot, subscriber: &Option<Channel<EditorUpdate>>) -> Option<Pedal> {
+    let connected = (|| {
+        let mut connected = Pedal::open()?;
+        connected.enable_notifications()?;
+        let banks = vec![connected.bank(1)?, connected.bank(0)?];
+        let preset = connected.preset()?;
+        let globals = connected.globals()?;
+        Ok::<_, std::io::Error>((connected, banks, preset, globals))
+    })();
+    match connected {
+        Ok((connected, banks, preset, globals)) => {
+            snapshot.globals = globals;
+            snapshot.status = "connected";
+            snapshot.detail = "RP150 on USB".into();
+            snapshot.banks = banks;
+            snapshot.preset = Some(preset);
+            snapshot.publish(subscriber);
+            Some(connected)
+        }
+        Err(error) => {
+            let detail = match error.raw_os_error() {
+                Some(libc::EBUSY) => "The MIDI port is busy. Close gdigi or the other editor.".into(),
+                Some(libc::EACCES) => "Linux denied access to the RP150 MIDI port.".into(),
+                _ => error.to_string(),
+            };
+            if snapshot.status != "disconnected" || snapshot.detail != detail {
+                snapshot.status = "disconnected";
+                snapshot.detail = detail;
+                snapshot.publish(subscriber);
+            }
+            None
+        }
+    }
+}
+
 fn run_device(receiver: Receiver<Request>) {
     let mut subscriber = None;
     let mut snapshot = Snapshot {
@@ -206,8 +270,12 @@ fn run_device(receiver: Receiver<Request>) {
         detail: "Looking for the RP150…".into(),
         banks: Vec::new(),
         preset: None,
+        globals: Vec::new(),
     };
     let mut pedal: Option<Pedal> = None;
+    // While paused the editor leaves the pedal alone, because any request
+    // ends the pedal's bypass and tuner modes.
+    let mut paused = false;
     let mut next_connect = Instant::now();
     let mut next_check = Instant::now();
     loop {
@@ -221,7 +289,32 @@ fn run_device(receiver: Receiver<Request>) {
                     let _ = channel.send(EditorUpdate::CloseRequested);
                 }
             }
+            Ok(Request::Pause(reply)) => {
+                // Dropping the pedal takes it out of editor mode and frees the port.
+                pedal = None;
+                paused = true;
+                snapshot.status = "paused";
+                snapshot.detail = "Paused · the pedal’s tuner and bypass are free to use".into();
+                snapshot.publish(&subscriber);
+                let _ = reply.send(Ok(snapshot.clone()));
+            }
+            Ok(Request::Resume(reply)) => {
+                paused = false;
+                if pedal.is_none() {
+                    pedal = connect(&mut snapshot, &subscriber);
+                    next_connect = Instant::now() + Duration::from_secs(1);
+                    next_check = Instant::now() + Duration::from_secs(2);
+                }
+                let _ = reply.send(Ok(snapshot.clone()));
+            }
             Ok(Request::Inspect(reply)) => {
+                // Closing needs the pedal's current state, so end a pause first.
+                if paused {
+                    paused = false;
+                    pedal = connect(&mut snapshot, &subscriber);
+                    next_connect = Instant::now() + Duration::from_secs(1);
+                    next_check = Instant::now() + Duration::from_secs(2);
+                }
                 let result = match pedal.as_mut() {
                     Some(connected) => connected
                         .preset()
@@ -243,7 +336,13 @@ fn run_device(receiver: Receiver<Request>) {
             }) => {
                 let result = pedal
                     .as_mut()
-                    .ok_or_else(|| "The RP150 is disconnected.".to_string())
+                    .ok_or_else(|| {
+                        if paused {
+                            "Resume editing first.".to_string()
+                        } else {
+                            "The RP150 is disconnected.".to_string()
+                        }
+                    })
                     .and_then(|pedal| {
                         apply_action(pedal, &mut snapshot, &subscriber, revision, action)
                     });
@@ -258,40 +357,10 @@ fn run_device(receiver: Receiver<Request>) {
             Err(RecvTimeoutError::Timeout) => {}
         }
 
-        if pedal.is_none() && Instant::now() >= next_connect {
-            let connected = (|| {
-                let mut connected = Pedal::open()?;
-                connected.enable_notifications()?;
-                let banks = vec![connected.bank(1)?, connected.bank(0)?];
-                let preset = connected.preset()?;
-                Ok::<_, std::io::Error>((connected, banks, preset))
-            })();
-            match connected {
-                Ok((connected, banks, preset)) => {
-                    snapshot.status = "connected";
-                    snapshot.detail = "RP150 on USB".into();
-                    snapshot.banks = banks;
-                    snapshot.preset = Some(preset);
-                    snapshot.publish(&subscriber);
-                    pedal = Some(connected);
-                    next_check = Instant::now() + Duration::from_secs(2);
-                }
-                Err(error) => {
-                    let detail = match error.raw_os_error() {
-                        Some(libc::EBUSY) => {
-                            "The MIDI port is busy. Close gdigi or the other editor.".into()
-                        }
-                        Some(libc::EACCES) => "Linux denied access to the RP150 MIDI port.".into(),
-                        _ => error.to_string(),
-                    };
-                    if snapshot.status != "disconnected" || snapshot.detail != detail {
-                        snapshot.status = "disconnected";
-                        snapshot.detail = detail;
-                        snapshot.publish(&subscriber);
-                    }
-                    next_connect = Instant::now() + Duration::from_secs(1);
-                }
-            }
+        if pedal.is_none() && !paused && Instant::now() >= next_connect {
+            pedal = connect(&mut snapshot, &subscriber);
+            next_connect = Instant::now() + Duration::from_secs(1);
+            next_check = Instant::now() + Duration::from_secs(2);
         }
 
         if let Some(connected) = pedal.as_mut() {
@@ -300,14 +369,18 @@ fn run_device(receiver: Receiver<Request>) {
                 .and_then(|pending| {
                     if pending || Instant::now() >= next_check {
                         next_check = Instant::now() + Duration::from_secs(2);
-                        connected.preset().map(Some)
+                        // The pedal does not announce global changes, so poll them too.
+                        Ok(Some((connected.preset()?, connected.globals()?)))
                     } else {
                         Ok(None)
                     }
                 });
             match update {
-                Ok(Some(preset)) if snapshot.preset.as_ref() != Some(&preset) => {
+                Ok(Some((preset, globals)))
+                    if snapshot.preset.as_ref() != Some(&preset) || snapshot.globals != globals =>
+                {
                     snapshot.preset = Some(preset);
+                    snapshot.globals = globals;
                     snapshot.publish(&subscriber);
                 }
                 Err(error) => {
@@ -315,6 +388,7 @@ fn run_device(receiver: Receiver<Request>) {
                     snapshot.status = "disconnected";
                     snapshot.detail = error.to_string();
                     snapshot.banks.clear();
+                    snapshot.globals.clear();
                     snapshot.preset = snapshot.preset.take().filter(|preset| preset.modified);
                     snapshot.publish(&subscriber);
                     next_connect = Instant::now() + Duration::from_secs(1);
@@ -397,6 +471,29 @@ async fn edit_parameter(
 }
 
 #[tauri::command]
+async fn set_global(
+    worker: State<'_, DeviceWorker>,
+    id: u16,
+    value: u32,
+) -> Result<Snapshot, String> {
+    dispatch(worker.sender.clone(), 0, Action::SetGlobal { id, value }).await
+}
+
+#[tauri::command]
+async fn pause(worker: State<'_, DeviceWorker>) -> Result<Snapshot, String> {
+    let (reply, result) = mpsc::sync_channel(1);
+    worker.sender.send(Request::Pause(reply)).map_err(|error| error.to_string())?;
+    receive_snapshot(result).await
+}
+
+#[tauri::command]
+async fn resume(worker: State<'_, DeviceWorker>) -> Result<Snapshot, String> {
+    let (reply, result) = mpsc::sync_channel(1);
+    worker.sender.send(Request::Resume(reply)).map_err(|error| error.to_string())?;
+    receive_snapshot(result).await
+}
+
+#[tauri::command]
 async fn inspect_close(worker: State<'_, DeviceWorker>) -> Result<Snapshot, String> {
     let (reply, result) = mpsc::sync_channel(1);
     worker
@@ -465,6 +562,9 @@ fn main() {
             inspect_close,
             save_preset,
             refresh,
+            set_global,
+            pause,
+            resume,
             app_version,
             finish_close
         ])
