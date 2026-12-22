@@ -5,9 +5,9 @@
 :root, [data-theme="dark"] {
   --crust: #232634; --mantle: #292c3c; --base: #303446;
   --s0: #414559; --s1: #51576d; --s2: #626880;
-  --o0: #737994; --o1: #838ba7; --sub0: #a5adce; --sub1: #b5bfe2; --text: #c6d0f5;
+  --o0: #737994; --o1: #949cb8; --sub0: #a5adce; --sub1: #b5bfe2; --text: #c6d0f5;
   --lavender: #babbf1; --blue: #8caaee; --teal: #81c8be; --green: #a6d189;
-  --yellow: #e5c890; --peach: #ef9f76; --red: #e78284; --mauve: #ca9ee6; --on-teal: #232634;
+  --yellow: #e5c890; --peach: #ef9f76; --red: #ec8f91; --mauve: #ca9ee6; --on-teal: #232634;
   --backdrop: rgba(20, 22, 32, .6);
   --shadow-menu: 0 8px 24px rgba(0, 0, 0, .4);
   --shadow-dialog: 0 20px 50px rgba(0, 0, 0, .4);
@@ -16,9 +16,9 @@
 [data-theme="light"] {
   --crust: #dce0e8; --mantle: #e6e9ef; --base: #eff1f5;
   --s0: #ccd0da; --s1: #bcc0cc; --s2: #acb0be;
-  --o0: #8c8fa1; --o1: #7c7f93; --sub0: #6c6f85; --sub1: #5c5f77; --text: #4c4f69;
-  --lavender: #7287fd; --blue: #1e66f5; --teal: #137a80; --green: #40a02b;
-  --yellow: #c27a10; --peach: #e2580a; --red: #d20f39; --mauve: #8839ef; --on-teal: #eff1f5;
+  --o0: #8c8fa1; --o1: #5f6278; --sub0: #56596e; --sub1: #505369; --text: #4c4f69;
+  --lavender: #4456c7; --blue: #1e66f5; --teal: #0e666b; --green: #28691a;
+  --yellow: #7d4e05; --peach: #a03c02; --red: #ad0b2d; --mauve: #8839ef; --on-teal: #eff1f5;
   --backdrop: rgba(76, 79, 105, .35);
   --shadow-menu: 0 8px 24px rgba(76, 79, 105, .22);
   --shadow-dialog: 0 20px 50px rgba(76, 79, 105, .22);
@@ -89,7 +89,7 @@ svg path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: 
 .icon-button:hover:not(:disabled) { background: var(--s0); color: var(--text); }
 .chip {
   display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 10px; white-space: nowrap;
-  --c: var(--o1); color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent);
+  --c: var(--o1); color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent);
 }
 .chip-teal { --c: var(--teal); } .chip-green { --c: var(--green); } .chip-peach { --c: var(--peach); } .chip-red { --c: var(--red); }
 .toggle { width: 36px; height: 20px; flex: none; border-radius: 10px; border: 0; padding: 0; position: relative; background: var(--s1); }
@@ -130,7 +130,7 @@ svg path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: 
 .app-footer[data-status="connecting"] .dot, .app-footer[data-status="paused"] .dot { background: var(--caution); }
 .app-footer[data-status="disconnected"] .dot, .app-footer[data-error="true"] .dot { background: var(--danger); }
 .app-footer[data-error="true"] #status-detail { color: var(--danger); }
-.footer-help { flex: none; }
+.footer-help, #last-read { flex: none; }
 
 /* Drums and tuner bar */
 .transport-wrap { flex: none; padding: 0 var(--gutter) var(--gutter); }
@@ -268,7 +268,7 @@ body[data-resizing="true"] { cursor: col-resize; user-select: none; }
 .detail-title { flex: 1 1 200px; display: flex; flex-direction: column; gap: 2px; }
 .model-field { display: flex; align-items: center; gap: var(--sp-3); }
 .model-field .select { min-width: 200px; background: var(--bg-control); border-color: var(--border); font-size: 12.5px; }
-.knobs { display: flex; flex-wrap: wrap; gap: var(--sp-6); }
+.knobs { scroll-margin: var(--sp-9); display: flex; flex-wrap: wrap; gap: var(--sp-6); }
 .knob {
   width: 104px; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2);
   padding: var(--sp-6) var(--sp-2) var(--sp-5); background: var(--bg-panel); border: 1px solid var(--border);
@@ -330,6 +330,8 @@ body[data-resizing="true"] { cursor: col-resize; user-select: none; }
   .chain { flex-direction: column; }
   .chain-line { left: 50%; right: auto; top: 24px; bottom: 24px; width: 2px; height: auto; }
   .chain-node { margin: 0; }
+  .block-model { min-height: 0; }
+  .block.core { padding: var(--sp-3) var(--sp-4); }
   .chain-groups { grid-template-columns: 1fr; width: 100%; }
 }
 @container (max-width: 520px) {
