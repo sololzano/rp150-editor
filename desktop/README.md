@@ -57,6 +57,17 @@ cargo test --manifest-path desktop/Cargo.toml
 cargo run --manifest-path desktop/Cargo.toml --no-default-features --bin probe
 ```
 
+The interface has its own checks, which drive it in Chromium against a simulated pedal. They need Node.js 20 or later, but the app itself does not:
+
+```sh
+cd desktop/ui-tests
+npm ci
+npx playwright install chromium
+npm test
+```
+
+`npm run demo` serves the same simulated pedal at <http://localhost:4151>, for trying the interface in a browser without hardware. `ui-tests/simulated-pedal.js` mirrors the Tauri commands in `src/main.rs`, so update it when they change. It stands in for the Rust service, so it does not test the protocol or a real RP150.
+
 The probe identifies the RP150 and reads both banks and the active preset. Add `--names` to list the preset names, `--params` to list the active preset’s raw parameters, `--globals` for the pedal-wide settings, or `--watch` for a 20-second notification check while using the footswitches. For protocol exploration, `--sniff [seconds]` logs everything the pedal sends and `--scan <position> <first id> <last id>` asks for each parameter in a range; both only read. Close the desktop editor before running the probe. The probe and editor share the same Rust protocol implementation.
 
 ## License

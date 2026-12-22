@@ -1,0 +1,13 @@
+{
+  "name": "rp150-editor-ui-tests",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "demo": "node server.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

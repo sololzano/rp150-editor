@@ -44,7 +44,7 @@ The screenshots use a simulated pedal, so the preset names and values are exampl
   sudo apt install build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
   ```
 
-You don't need Node.js or the ALSA headers.
+You don't need Node.js or the ALSA headers to build or run the app.
 
 ### Run it
 
@@ -106,11 +106,20 @@ This tests and builds an optimised version, then installs it to `~/.local/bin` w
 | --- | --- |
 | [`desktop/ui`](desktop/ui) | The interface |
 | [`desktop/src`](desktop/src) | The pedal protocol, device service and `probe` diagnostic tool |
+| [`desktop/ui-tests`](desktop/ui-tests) | Interface checks and the simulated pedal |
 | [`desktop/tools`](desktop/tools) | Generator for the effect tables |
 | [`desktop/README.md`](desktop/README.md) | Developer notes: controls in detail, releases, catalog generation and the probe |
 | [`RP150-Tauri-Plan.md`](RP150-Tauri-Plan.md) | The original design and architecture plan |
 
-Run the tests with `cargo test --manifest-path desktop/Cargo.toml`.
+Run the Rust tests with `cargo test --manifest-path desktop/Cargo.toml`. The interface has browser checks too, and you can try it without a pedal (Node.js 20 or later):
+
+```sh
+cd desktop/ui-tests
+npm ci
+npm run demo                      # simulated pedal at http://localhost:4151
+npx playwright install chromium   # once, for the checks
+npm test
+```
 
 ## License
 
