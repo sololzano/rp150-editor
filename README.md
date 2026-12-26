@@ -1,6 +1,6 @@
 # RP150 Editor
 
-A Linux desktop editor for the **DigiTech RP150** guitar multi-effects pedal. Browse the pedal's presets, change any block in the signal chain and store the result, all over USB and live as you play.
+A Linux and macOS desktop editor for the **DigiTech RP150** guitar multi-effects pedal. Browse the pedal's presets, change any block in the signal chain and store the result, all over USB and live as you play.
 
 ![RP150 Editor showing the preset library, signal chain and delay settings](docs/screenshots/editor-dark.png)
 
@@ -36,9 +36,10 @@ The screenshots use a simulated pedal, so the preset names and values are exampl
 
 ### Requirements
 
-- Linux and a DigiTech RP150 connected by USB. Only the RP150 is supported.
+- Linux, or a Mac with macOS 13 or later, and a DigiTech RP150 connected by USB. Only the RP150 is supported.
 - A current stable [Rust toolchain](https://rustup.rs/).
-- GTK 3 and WebKitGTK 4.1 development packages. On Debian or Ubuntu:
+- On a Mac, Apple's command line tools (`xcode-select --install`). The pedal needs no driver.
+- On Linux, GTK 3 and WebKitGTK 4.1 development packages. On Debian or Ubuntu:
 
   ```sh
   sudo apt install build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
@@ -62,7 +63,9 @@ cargo run --manifest-path desktop/Cargo.toml
 desktop/scripts/build-release.sh --install
 ```
 
-This tests and builds an optimised version, then installs it to `~/.local/bin` with an app-menu entry. Leave out `--install` to only create the release archive in `desktop/dist`.
+This tests and builds an optimised version, then installs it. On Linux it goes to `~/.local/bin` with an app-menu entry; on a Mac, `RP150 Editor.app` goes to `~/Applications`. Leave out `--install` to only create the release archive in `desktop/dist`.
+
+The Mac app is signed for local use only, so build it on the Mac that will run it. macOS blocks copies downloaded from elsewhere.
 
 ## Using the editor
 
@@ -73,6 +76,8 @@ This tests and builds an optimised version, then installs it to `~/.local/bin` w
 5. **Tune** with *Tune on pedal*, then hold both footswitches. Choose *Resume editing* when you're done. The pedal's tuner and bypass don't work while the editor is connected, which is why it has to pause.
 
 ### Keyboard shortcuts
+
+On a Mac, use `⌘` instead of `Ctrl`. `⌘Q` asks about unsaved changes before quitting.
 
 | Keys | Action |
 | --- | --- |
@@ -91,6 +96,7 @@ This tests and builds an optimised version, then installs it to `~/.local/bin` w
 | Message | What to do |
 | --- | --- |
 | *The MIDI port is busy* | Close gdigi or any other editor. The app reconnects by itself. |
+| The Mac app doesn't find the pedal | Check that *DigiTech RP150* appears in Audio MIDI Setup, under *Window → Show MIDI Studio*. If not, reconnect the cable or try another USB port. |
 | *Linux denied access to the RP150 MIDI port* | Your user can't open the sound device. On many distributions, adding yourself to the `audio` group and logging in again fixes it. |
 | *The pedal changed. Review the current preset…* | The preset changed on the pedal while you were working. Nothing was overwritten; check what's loaded and try again. |
 
@@ -99,6 +105,8 @@ This tests and builds an optimised version, then installs it to `~/.local/bin` w
 - The pedal's drum machine and tuner readout aren't available over USB, so the editor can't show them.
 - The expression pedal assignment is shown but can't be changed yet.
 - Preset backup isn't available yet.
+- macOS lets several apps use the pedal at once and doesn't report a busy port. Close other editors first, or their messages can get mixed up.
+- On a Mac, quitting from the Dock or logging out doesn't ask about unsaved changes. They stay in the pedal's temporary buffer until you load another preset or turn it off.
 
 ## Project layout
 

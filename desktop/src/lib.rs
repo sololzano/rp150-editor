@@ -3,15 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 pub mod catalog;
+mod transport;
 
 use serde::Serialize;
 use std::collections::VecDeque;
-use std::fs::{self, File, OpenOptions};
-use std::io::{self, Read, Write};
-use std::os::fd::AsRawFd;
-use std::os::unix::fs::OpenOptionsExt;
-use std::path::PathBuf;
+use std::io;
 use std::time::{Duration, Instant};
+use transport::Transport;
 
 const RP150: [u8; 3] = [0, 0x5e, 1];
 const MANUFACTURER: [u8; 3] = [0, 0, 0x10];
@@ -215,20 +213,8 @@ fn name_and_rest(payload: &[u8]) -> io::Result<(String, &[u8])> {
     ))
 }
 
-fn midi_path() -> io::Result<PathBuf> {
-    let card = fs::read_link("/proc/asound/RP150").map_err(|error| {
-        io::Error::new(error.kind(), "Connect and power on your DigiTech RP150")
-    })?;
-    let number = card
-        .to_str()
-        .and_then(|card| card.strip_prefix("card"))
-        .and_then(|number| number.parse::<u32>().ok())
-        .ok_or_else(malformed)?;
-    Ok(PathBuf::from(format!("/dev/snd/midiC{number}D0")))
-}
-
 pub struct Pedal {
-    midi: File,
+    transport: Transport,
     receiver: Receiver,
     needs_refresh: bool,
     editor_mode: bool,
@@ -236,13 +222,8 @@ pub struct Pedal {
 
 impl Pedal {
     pub fn open() -> io::Result<Self> {
-        let midi = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .custom_flags(libc::O_NONBLOCK)
-            .open(midi_path()?)?;
         let mut pedal = Self {
-            midi,
+            transport: Transport::open()?,
             receiver: Receiver::default(),
             needs_refresh: false,
             editor_mode: false,
@@ -269,7 +250,7 @@ impl Pedal {
     }
 
     fn send_to(&mut self, address: [u8; 3], command: u8, data: &[u8]) -> io::Result<()> {
-        self.midi.write_all(&encode(address, command, data))
+        self.transport.send(&encode(address, command, data))
     }
 
     fn send(&mut self, command: u8, data: &[u8]) -> io::Result<()> {
@@ -277,42 +258,8 @@ impl Pedal {
     }
 
     fn receive(&mut self, timeout: Duration) -> io::Result<()> {
-        let mut fd = libc::pollfd {
-            fd: self.midi.as_raw_fd(),
-            events: libc::POLLIN,
-            revents: 0,
-        };
-        // poll borrows one initialized descriptor. The File owns it throughout the call.
-        let ready = unsafe { libc::poll(&mut fd, 1, timeout.as_millis() as i32) };
-        if ready < 0 {
-            let error = io::Error::last_os_error();
-            return if error.kind() == io::ErrorKind::Interrupted {
-                Ok(())
-            } else {
-                Err(error)
-            };
-        }
-        if fd.revents & (libc::POLLERR | libc::POLLHUP | libc::POLLNVAL) != 0 {
-            return Err(io::Error::new(
-                io::ErrorKind::NotConnected,
-                "RP150 disconnected",
-            ));
-        }
-        if fd.revents & libc::POLLIN != 0 {
-            let mut bytes = [0; 4096];
-            match self.midi.read(&mut bytes) {
-                Ok(0) => {
-                    return Err(io::Error::new(
-                        io::ErrorKind::NotConnected,
-                        "RP150 disconnected",
-                    ))
-                }
-                Ok(count) => self.receiver.push(&bytes[..count]),
-                Err(error) if error.kind() == io::ErrorKind::WouldBlock => {}
-                Err(error) => return Err(error),
-            }
-        }
-        Ok(())
+        let receiver = &mut self.receiver;
+        self.transport.receive(timeout, |bytes| receiver.push(bytes))
     }
 
     fn observe(&mut self, message: &Message) {
@@ -550,7 +497,12 @@ fn store_payload(name: &str, user_index: u8) -> io::Result<Vec<u8>> {
 impl Drop for Pedal {
     fn drop(&mut self) {
         if self.editor_mode {
-            let _ = self.send(0x41, &[0x30, 0x0a, 0, 0]);
+            let sent = self.send(0x41, &[0x30, 0x0a, 0, 0]);
+            // CoreMIDI sends in the background, so wait for the pedal's answer before
+            // the port closes. Otherwise it could stay in editor mode.
+            if cfg!(target_os = "macos") && sent.is_ok() {
+                let _ = self.wait_until(Instant::now() + Duration::from_millis(300), |message| message.command == ACK);
+            }
         }
     }
 }
