@@ -542,8 +542,37 @@ fn finish_close(window: tauri::WebviewWindow) -> ActionResult {
     window.destroy().map_err(|error| error.to_string())
 }
 
+/// Tauri's default menu, with a Quit item that closes the window instead of
+/// ending the process, so quitting asks about unsaved changes too.
+#[cfg(target_os = "macos")]
+fn mac_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+    use tauri::menu::{Menu, MenuItem};
+    let menu = Menu::default(app)?;
+    if let Some(app_menu) = menu.items()?.first().and_then(|item| item.as_submenu()) {
+        let count = app_menu.items()?.len();
+        app_menu.remove_at(count - 1)?;
+        app_menu.append(&MenuItem::with_id(app, "quit", "Quit RP150 Editor", true, Some("Cmd+Q"))?)?;
+    }
+    Ok(menu)
+}
+
 fn main() {
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "macos")]
+    let builder = builder.menu(mac_menu).on_menu_event(|app, event| {
+        if event.id() == "quit" {
+            match app.webview_windows().values().next() {
+                Some(window) => {
+                    // The window may be minimised, and the question appears in it.
+                    let _ = window.unminimize();
+                    let _ = window.set_focus();
+                    let _ = window.close();
+                }
+                None => app.exit(0),
+            }
+        }
+    });
+    let app = builder
         .manage(DeviceWorker::start())
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {

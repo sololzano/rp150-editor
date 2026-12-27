@@ -1,4 +1,4 @@
-# RP150 Editor for Linux
+# RP150 Editor developer notes
 
 A Tauri 2 desktop editor that follows the supplied RP150 Editor design. Connect and power on the RP150, then close gdigi or any other editor using its MIDI port.
 
@@ -8,7 +8,9 @@ From the project root:
 cargo run --manifest-path desktop/Cargo.toml
 ```
 
-The build uses Rust and Tauri’s Linux development dependencies, including GTK 3 and WebKitGTK 4.1. The Rust service opens Linux’s ALSA RawMIDI device directly. This build does not require the ALSA development headers, Node, or a frontend dev server.
+On Linux, the build uses Rust and Tauri’s development dependencies, including GTK 3 and WebKitGTK 4.1. The Rust service opens the ALSA RawMIDI device directly, so the ALSA development headers aren’t needed. On macOS, it needs Rust and Apple’s command line tools, and the service uses CoreMIDI. Neither needs Node or a frontend dev server.
+
+The platform code is in `src/transport`: `linux.rs` and `macos.rs` each open the port, send bytes and receive bytes. The protocol above it is shared.
 
 ## Release build
 
@@ -16,7 +18,9 @@ The build uses Rust and Tauri’s Linux development dependencies, including GTK 
 desktop/scripts/build-release.sh
 ```
 
-The script runs the tests, builds an optimised binary with the interface embedded, and writes `desktop/dist/rp150-editor-<version>-linux-<arch>.tar.gz` with the editor, the probe (as `rp150-probe`), the icon, this README, `LICENSE` and `NOTICE.md`, plus `rp150-editor-<version>-source.tar.gz` made from the committed source, which GPLv3 requires you to offer with the binaries if you share them. Add `--install` to also install both binaries to `~/.local/bin` with an app-menu entry and the license files under `~/.local/share/doc/rp150-editor`, or `--skip-tests` to skip the tests. The target machine needs the WebKitGTK 4.1 and GTK 3 runtime libraries.
+The script runs the tests, builds an optimised binary with the interface embedded, and writes `desktop/dist/rp150-editor-<version>-linux-<arch>.tar.gz` with the editor, the probe (as `rp150-probe`), the icon, this README, `LICENSE` and `NOTICE.md`, plus `rp150-editor-<version>-source.tar.gz` made from the committed source, which GPLv3 requires you to offer with the binaries if you share them. Add `--install` to also install both binaries to `~/.local/bin` with an app-menu entry and the license files under `~/.local/share/doc/rp150-editor`, or `--skip-tests` to skip the tests. On Linux, the target machine needs the WebKitGTK 4.1 and GTK 3 runtime libraries.
+
+On macOS the archive is named `…-macos-<arch>` and holds `RP150 Editor.app` in place of the bare binary and icon. `--install` copies the app to `~/Applications` and leaves the probe in the archive. The app is ad-hoc signed, which is enough for the Mac that built it; sharing it would need an Apple Developer ID and notarization.
 
 ## Working controls
 
@@ -65,6 +69,8 @@ npm ci
 npx playwright install chromium
 npm test
 ```
+
+To run them in WebKit, the engine family the app uses, run `npx playwright install webkit` once, then `npx playwright test --browser=webkit`.
 
 `npm run demo` serves the same simulated pedal at <http://localhost:4151>, for trying the interface in a browser without hardware. `ui-tests/simulated-pedal.js` mirrors the Tauri commands in `src/main.rs`, so update it when they change. It stands in for the Rust service, so it does not test the protocol or a real RP150.
 

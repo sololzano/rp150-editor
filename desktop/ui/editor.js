@@ -4,6 +4,9 @@
 
 import { blocks, levels } from "./rp150-effects.js";
 
+/** How the shortcut key is written on this computer. */
+const MOD = navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl+";
+
 const groups = [
   { label: "BEFORE THE AMP", keys: ["pickup", "wah", "comp", "dist"] },
   { label: "CORE TONE", keys: ["amp", "cab", "eq"], core: true },
@@ -1154,7 +1157,7 @@ function setCollapsed(collapsed, focusTarget = true) {
   const toggle = byId("sidebar-toggle");
   toggle.setAttribute("aria-expanded", String(!collapsed));
   toggle.setAttribute("aria-label", label);
-  toggle.title = `${label} (Ctrl+B)`;
+  toggle.title = `${label} (${MOD}B)`;
   if (focusTarget) (collapsed ? byId("sidebar-rail") : byId("search")).focus({ preventScroll: true });
 }
 
@@ -1307,6 +1310,11 @@ document.addEventListener("keydown", (event) => {
 });
 
 /* Start */
+if (MOD !== "Ctrl+") {
+  document.querySelectorAll("[title*='Ctrl+']").forEach((node) => { node.title = node.title.replaceAll("Ctrl+", MOD); });
+  const help = document.querySelector(".footer-help");
+  help.textContent = help.textContent.replaceAll("Ctrl+", MOD);
+}
 buildChain();
 buildLevels();
 setTheme(root.dataset.theme === "light" ? "light" : "dark");
